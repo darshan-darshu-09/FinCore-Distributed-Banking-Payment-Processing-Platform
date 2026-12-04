@@ -1,0 +1,141 @@
+{
+  "info": {
+    "name": "FinCore Distributed Banking API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "End-to-end API requests routed through the FinCore Spring Cloud API Gateway (http://localhost:8080)."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "txRef", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth - Login (Arjun)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"arjun@fincore.com\",\n  \"password\": \"password123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "2. Auth - Register Customer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Neha Kulkarni\",\n  \"email\": \"neha@fincore.com\",\n  \"password\": \"password123\",\n  \"phone\": \"+91-9988776655\",\n  \"address\": \"HSR Layout, Bengaluru\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "3. User - Get My Profile",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/users/me"
+      }
+    },
+    {
+      "name": "4. Account - Create Savings Account",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"accountType\": \"SAVINGS\",\n  \"initialDeposit\": 25000.00\n}"
+        },
+        "url": "{{baseUrl}}/api/accounts"
+      }
+    },
+    {
+      "name": "5. Account - Get Balance (Redis Cached)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/accounts/FIN1000000001/balance"
+      }
+    },
+    {
+      "name": "6. Payment - Transfer ₹5,000 (Idempotent)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.transactionReference) { pm.collectionVariables.set('txRef', json.transactionReference); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "DEMO-TRANSFER-KEY-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senderAccountNumber\": \"FIN1000000001\",\n  \"receiverAccountNumber\": \"FIN1000000002\",\n  \"amount\": 5000.00,\n  \"description\": \"Monthly rent transfer\"\n}"
+        },
+        "url": "{{baseUrl}}/api/payments/transfer"
+      }
+    },
+    {
+      "name": "7. Ledger - Inspect Double-Entry by Reference",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/ledger/reference/{{txRef}}"
+      }
+    },
+    {
+      "name": "8. Notifications - Get My Notifications",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/notifications/me"
+      }
+    },
+    {
+      "name": "9. Fraud - Get Flagged Transactions",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/fraud/flagged"
+      }
+    },
+    {
+      "name": "10. Admin - Payment Statistics",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/payments/stats"
+      }
+    }
+  ]
+}
